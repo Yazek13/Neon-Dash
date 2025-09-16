@@ -19,10 +19,12 @@ APlayerWheelPawn::APlayerWheelPawn()
 	SphereRoot = CreateDefaultSubobject<USphereComponent>(TEXT("SphereRoot"));
 	SphereRoot->SetupAttachment(SceneRoot);
 	SphereRoot->SetSimulatePhysics(true);
+	SphereRoot->SetCollisionProfileName(TEXT("PhysicsActor"));
 	SphereRoot->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	SphereRoot->SetSphereRadius(50.f);
 	SphereRoot->SetMassOverrideInKg(NAME_None, 50.f, true);
 	SphereRoot->BodyInstance.bLockRotation = false;
+	SphereRoot->SetNotifyRigidBodyCollision(true);
 
 	// --- Mesh ---
 	SphereMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SphereMesh"));
@@ -35,7 +37,11 @@ APlayerWheelPawn::APlayerWheelPawn()
 	SpringArm->SetUsingAbsoluteRotation(true);
 	SpringArm->bUsePawnControlRotation = false;
 	if (Camera) Camera->bUsePawnControlRotation = false;
-	SpringArm->TargetArmLength = 300.f;
+	SpringArm->TargetArmLength = 600.f;
+	SpringArm->bUsePawnControlRotation = false;
+	SpringArm->bInheritPitch = false;
+	SpringArm->bInheritYaw = false;
+	SpringArm->bInheritRoll = false;
 	SpringArm->bEnableCameraLag = true;
 	SpringArm->CameraLagSpeed = 10.f;
 	SpringArm->bDoCollisionTest = true;
@@ -46,7 +52,7 @@ APlayerWheelPawn::APlayerWheelPawn()
 
     // --- Niagara VFX ---
     WheelTrailVFX = CreateDefaultSubobject<UNiagaraComponent>(TEXT("WheelTrailVFX"));
-    WheelTrailVFX->SetupAttachment(SphereRoot);
+    WheelTrailVFX->SetupAttachment(SphereMesh);
     WheelTrailVFX->bAutoActivate = false; // включаем через блюпринт или код при движении
 
     // Auto Possess Player
@@ -58,10 +64,35 @@ void APlayerWheelPawn::BeginPlay()
     Super::BeginPlay();
 }
 
+void APlayerWheelPawn::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	// Получаем скорость шара
+	const float Speed = SphereRoot->GetComponentVelocity().Size();
+
+	if (WheelTrailVFX)
+	{
+		// Включаем/выключаем VFX по порогу
+		if (Speed > SpeedThreshold && !WheelTrailVFX->IsActive())
+		{
+			WheelTrailVFX->Activate();
+		}
+		else if (Speed < SpeedThreshold && WheelTrailVFX->IsActive())
+		{
+			WheelTrailVFX->Deactivate();
+		}
+
+		// Динамически меняем SpawnRate (нужен User Parameter "SpawnRate" в Niagara)
+		WheelTrailVFX->SetFloatParameter(TEXT("SpawnRate"), Speed * 0.1f);
+	}
+}
+
 void APlayerWheelPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
     Super::SetupPlayerInputComponent(PlayerInputComponent);
     PlayerInputComponent->BindAxis("MoveForward", this, &APlayerWheelPawn::MoveForward);
+	PlayerInputComponent->BindAxis("MoveRight", this, &APlayerWheelPawn::MoveRight);
 }
 
 
@@ -81,5 +112,14 @@ void APlayerWheelPawn::MoveForward(float Value)
 	else if (WheelTrailVFX && WheelTrailVFX->IsActive())
 	{
 		WheelTrailVFX->Deactivate();
+	}
+}
+
+void APlayerWheelPawn::MoveRight(float Value)
+{
+	if (Value != 0.0f)
+	{
+		FVector Force = FVector(0.f, Value * MoveForce, 0.f);
+		SphereRoot->AddForce(Force);
 	}
 }

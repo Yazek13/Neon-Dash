@@ -14,6 +14,9 @@ class NEONDASH_API APlayerWheelPawn : public APawn
 public:
 	APlayerWheelPawn();
 
+	virtual void Tick(float DeltaTime) override;
+
+
 
 protected:
 	virtual void BeginPlay() override;
@@ -40,10 +43,14 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="VFX")
 	TObjectPtr<class UNiagaraComponent> WheelTrailVFX;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="VFX")
+	float SpeedThreshold = 50.f;
+
 	// --- Движение ---
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Movement")
 	float MoveForce = 5000.f; //
 
 private:
 	void MoveForward(float Value);
+	void MoveRight(float Value);
 };
