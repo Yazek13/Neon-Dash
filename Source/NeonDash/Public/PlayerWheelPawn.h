@@ -50,6 +50,10 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Movement")
 	float MoveForce = 5000.f; //
 
+	// ---Material ---
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Material")
+	UMaterialInstanceDynamic* DynamicWheelMaterial;
+
 private:
 	void MoveForward(float Value);
 	void MoveRight(float Value);

@@ -61,13 +61,18 @@ APlayerWheelPawn::APlayerWheelPawn()
 
 void APlayerWheelPawn::BeginPlay()
 {
-    Super::BeginPlay();
+	Super::BeginPlay();
+
+	if (SphereMesh)
+	{
+		DynamicWheelMaterial = SphereMesh->CreateAndSetMaterialInstanceDynamic(0);
+	}
 }
 
 void APlayerWheelPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	
 	// Получаем скорость шара
 	const float Speed = SphereRoot->GetComponentVelocity().Size();
 
@@ -86,6 +91,14 @@ void APlayerWheelPawn::Tick(float DeltaTime)
 		// Динамически меняем SpawnRate (нужен User Parameter "SpawnRate" в Niagara)
 		WheelTrailVFX->SetFloatParameter(TEXT("SpawnRate"), Speed * 0.1f);
 	}
+	
+	if (DynamicWheelMaterial && SphereMesh)
+	{
+		float CurrentSpeed  = SphereMesh->GetComponentVelocity().Size();
+		float GlowValue = FMath::Clamp(CurrentSpeed  / 2000.f, 0.f, 5.f);
+		DynamicWheelMaterial->SetScalarParameterValue(TEXT("GlowIntensity"), GlowValue);
+	}
+	
 }
 
 void APlayerWheelPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
